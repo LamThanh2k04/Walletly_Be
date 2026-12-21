@@ -34,88 +34,110 @@ enum TransactionType {
   TRANSFER
 }
 
+enum NotificationType {
+  BUDGET_WARNING
+  BUDGET_EXCEEDE
+  TRANSACTION
+}
+
+enum RecurringFrequencyType {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
 model User {
-  id           Int           @id @default(autoincrement())
-  name         String
-  email        String
-  password     String
-  avatar       String?
-  phone        String?
-  gender       Gender?
-  wallets      Wallet[]
-  categories   Category[]
-  transactions Transaction[]
-  budgets      Budget[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt()
+  id                   Int                    @id @default(autoincrement())
+  name                 String
+  email                String                 @unique
+  password             String
+  avatar               String?
+  phone                String?
+  gender               Gender?
+  isActive             Boolean                @default(true)
+  wallets              Wallet[]
+  categories           Category[]
+  transactions         Transaction[]
+  budgets              Budget[]
+  notifications        Notification[]
+  goals                Goal[]
+  recurringFrequencies RecurringTransaction[]
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt()
 }
 
 model Wallet {
-  id           Int           @id @default(autoincrement())
-  name         String
-  walletType   WalletType    @default(CASH)
-  balance      Decimal       @default(0)
-  color        String        @default("#97a3b7")
-  transactions Transaction[]
-  userId       Int
-  user         User          @relation(fields: [userId], references: [id])
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt()
+  id                   Int                    @id @default(autoincrement())
+  name                 String
+  walletType           WalletType             @default(CASH)
+  balance              Decimal                @default(0)
+  color                String                 @default("#97a3b7")
+  isActive             Boolean                @default(true)
+  transactions         Transaction[]          @relation("FromWallet")
+  incomingTransfers    Transaction[]          @relation("ToWallet")
+  recurringFrequencies RecurringTransaction[]
+  userId               Int
+  user                 User                   @relation(fields: [userId], references: [id])
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt()
 
   @@index([userId])
 }
 
 model Category {
-  id           Int          @id @default(autoincrement())
-  name         String
-  color        String       @default("#97a3b7")
-  categoryType CategoryType
-
-  userId Int
-  user   User @relation(fields: [userId], references: [id])
-
-  parentId Int?
-  parent   Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
-
-  children     Category[]    @relation("CategoryHierarchy")
-  budgets      Budget[]
-  transactions Transaction[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt()
+  id                   Int                    @id @default(autoincrement())
+  name                 String
+  color                String                 @default("#97a3b7")
+  categoryType         CategoryType
+  isActive             Boolean                @default(true)
+  userId               Int
+  user                 User                   @relation(fields: [userId], references: [id])
+  parentId             Int?
+  parent               Category?              @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children             Category[]             @relation("CategoryHierarchy")
+  budgets              Budget[]
+  transactions         Transaction[]
+  recurringFrequencies RecurringTransaction[]
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt()
 
   @@index([userId])
   @@index([userId, categoryType])
 }
 
 model Transaction {
-  id              Int             @id @default(autoincrement())
-  amount          Decimal         @db.Decimal(18, 2)
-  transactionType TransactionType
-  occurredAt      DateTime
-  note            String?
-
-  userId     Int
-  walletId   Int
-  categoryId Int
-  user       User     @relation(fields: [userId], references: [id])
-  wallet     Wallet   @relation(fields: [walletId], references: [id])
-  category   Category @relation(fields: [categoryId], references: [id])
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt()
+  id                   Int                   @id @default(autoincrement())
+  amount               Decimal               @db.Decimal(18, 2)
+  transactionType      TransactionType
+  occurredAt           DateTime
+  note                 String?
+  userId               Int
+  walletId             Int
+  toWalletId           Int?
+  categoryId           Int?
+  recurringFrequencyId Int?
+  user                 User                  @relation(fields: [userId], references: [id])
+  wallet               Wallet                @relation("FromWallet", fields: [walletId], references: [id])
+  towallet             Wallet?               @relation("ToWallet", fields: [toWalletId], references: [id])
+  category             Category?             @relation(fields: [categoryId], references: [id])
+  recurringFrequency   RecurringTransaction? @relation(fields: [recurringFrequencyId], references: [id])
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt()
 
   @@index([walletId, occurredAt])
   @@index([categoryId])
   @@index([userId, transactionType, createdAt])
   @@index([userId, occurredAt])
+  @@index(recurringFrequencyId)
 }
 
 model Budget {
-  id        Int      @id @default(autoincrement())
-  amount    Decimal  @db.Decimal(18, 2)
-  startDate DateTime
-  endDate   DateTime
-
+  id         Int      @id @default(autoincrement())
+  amount     Decimal  @db.Decimal(18, 2)
+  startDate  DateTime
+  endDate    DateTime
+  isActive   Boolean  @default(true)
   userId     Int
   categoryId Int
   user       User     @relation(fields: [userId], references: [id])
@@ -125,4 +147,58 @@ model Budget {
 
   @@index([userId])
   @@index([categoryId])
+}
+
+model Notification {
+  id               Int              @id @default(autoincrement())
+  title            String
+  message          String
+  notificationType NotificationType
+  isActive         Boolean          @default(true)
+  isRead           Boolean          @default(false)
+  userId           Int
+  user             User             @relation(fields: [userId], references: [id])
+  createdAt        DateTime         @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Goal {
+  id            Int       @id @default(autoincrement())
+  name          String
+  targetAmount  Decimal   @db.Decimal(18, 2)
+  currentAmount Decimal   @default(0) @db.Decimal(18, 2)
+  deadline      DateTime?
+  isComplete    Boolean   @default(false)
+  color         String    @default("#97a3b7")
+  isActive      Boolean   @default(true)
+  userId        Int
+  user          User      @relation(fields: [userId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model RecurringTransaction {
+  id                     Int                    @id @default(autoincrement())
+  amount                 Decimal                @db.Decimal(18, 2)
+  transactionType        CategoryType
+  note                   String?
+  recurringFrequencyType RecurringFrequencyType
+  startDate              DateTime
+  endDate                DateTime?
+  nextRunAt              DateTime
+  isActive               Boolean                @default(true)
+  userId                 Int
+  walletId               Int
+  categoryId             Int
+  user                   User                   @relation(fields: [userId], references: [id])
+  wallet                 Wallet                 @relation(fields: [walletId], references: [id])
+  category               Category               @relation(fields: [categoryId], references: [id])
+  transactions           Transaction[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([isActive, nextRunAt])
 }
