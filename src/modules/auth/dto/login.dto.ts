@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer"
-import { IsEmail, IsNotEmpty, IsString, Min } from "class-validator"
+import { IsEmail, IsNotEmpty, IsString, MinLength } from "class-validator"
 
 export class LoginDto {
     @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
@@ -11,6 +11,6 @@ export class LoginDto {
     @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)
     @IsNotEmpty({ message: 'Mật khẩu không được để trống' })
     @IsString({ message: "Mật khẩu phải là một chuỗi" })
-    @Min(6, { message: 'Mật khẩu phải có ít nhất 6 ký tự' })
+    @MinLength(6, { message: 'Mật khẩu phải có ít nhất 6 ký tự' })
     password!: string
 }
