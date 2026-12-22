@@ -54,10 +54,10 @@ export class AuthService {
             sub: user.id
         }
         const { password: _, ...safeUser } = user
-        const token = await this.jwt.signAsync(payload)
+        const accessToken = await this.jwt.signAsync(payload)
         return {
-            safeUser,
-            token
+            accessToken,
+            safeUser
         }
     }
 }
