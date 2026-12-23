@@ -26,7 +26,7 @@ export class UsersService {
     }
     return user
   }
-  async updateUser(userId: number, updateUserDto: UpdateUserDto, file: UploadedFileType) {
+  async updateUser(userId: number, updateUserDto: UpdateUserDto, file?: UploadedFileType) {
     const { name, phone, gender } = updateUserDto
     const updatedData: Prisma.UserUpdateInput = {
       ...updateUserDto

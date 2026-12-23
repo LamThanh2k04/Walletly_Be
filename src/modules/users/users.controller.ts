@@ -34,10 +34,10 @@ export class UsersController {
         maxSize: 5 * 1024 * 1024,
         allowedTypes: ['image/jpeg', 'image/png', 'image/jpg', 'image/webp']
       })
-    ) file: UploadedFileType
+    ) file?: UploadedFileType
   ) {
     await this.usersService.updateUser(userId, updateUserDto, file);
-    return successResponse({}, 'Lấy thông tin người dùng thành công', 200)
+    return successResponse({}, 'Cập nhật thông tin người dùng thành công', 200)
   }
 
   @Patch('me/password')
