@@ -10,6 +10,10 @@ export class ImageFileValidation implements PipeTransform {
     ) {}
 
     transform(file: UploadedFileType) {
+
+        if(!file) {
+            return file
+        }
         if(file.size > this.options.maxSize) {
             throw new BadRequestException(`Ảnh vượt quá kích thước tối đa cho phép là ${(this.options.maxSize / (1024 * 1024)).toFixed()} MB`)
         }
